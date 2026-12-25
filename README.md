@@ -2,7 +2,7 @@
 
 A home lab for practicing SOC detection work. It collects telemetry from a Windows Server 2022 domain controller and AWS CloudTrail-format logs into Wazuh, detects simulated attacks, and sends high-severity alerts to Discord.
 
-![Lab topology](docs/images/Lab-Topology.png)
+![Lab topology](D:\hybrid-cloud-ad-soc-lab\architecture)
 
 ## Objectives
 
