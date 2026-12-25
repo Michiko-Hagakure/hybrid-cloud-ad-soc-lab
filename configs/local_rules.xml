@@ -1,0 +1,65 @@
+<!-- Local rules -->
+
+<!-- Modify it at your will. -->
+<!-- Copyright (C) 2015, Wazuh Inc. -->
+
+<!-- Example -->
+<group name="local,syslog,sshd,">
+
+  <!--
+  Dec 10 01:02:02 host sshd[1234]: Failed none for root from 1.1.1.1 port 1066 ssh2
+  -->
+  <rule id="100001" level="5">
+    <if_sid>5716</if_sid>
+    <srcip>1.1.1.1</srcip>
+    <description>sshd: authentication failed from IP 1.1.1.1.</description>
+    <group>authentication_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
+  </rule>
+</group>
+
+<!-- Custom Rules -->
+<group name="local,sudo_custom,">
+
+  <!-- Single failed sudo password attempt (escalation of built-in 5404) -->
+  <rule id="100004" level="8">
+    <if_sid>5404</if_sid>
+    <description>CUSTOM: Failed sudo password attempt detected on $(hostname)</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>attack,t1548.003,</group>
+  </rule>
+
+  <!-- Multiple failed sudo attempts within short time = possible brute force -->
+  <rule id="100005" level="10" frequency="3" timeframe="120">
+    <if_matched_sid>100004</if_matched_sid>
+    <description>CUSTOM: Multiple failed sudo password attempts (possible brute force) on $(hostname)</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>attack,t1548.003,</group>
+  </rule>
+
+</group>
+
+<group name="windows,sysmon,">
+  <!-- Suppress Rule 92026 ONLY for authorized backup path or user -->
+  <rule id="100020" level="0">
+    <if_sid>92026</if_sid>
+    <field name="win.eventdata.image">C:\\Windows\\System32\\reg.exe</field>
+    <field name="win.eventdata.commandLine">C:\\Users\\Public\\sam.hive</field>
+    <description>Approved FP Tuning: Scheduled SAM backup on sakura server</description>
+  </rule>
+</group>
+
+<group name="aws,cloudtrail,">
+  <rule id="100500" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="eventSource">signin.amazonaws.com</field>
+    <field name="eventName">ConsoleLogin</field>
+    <description>AWS CloudTrail: ConsoleLogin detected without MFA (user: $(userIdentity.userName))</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+</group>

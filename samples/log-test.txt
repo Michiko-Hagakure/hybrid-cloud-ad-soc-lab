@@ -1,0 +1,59 @@
+====================================================================
+HYBRID CLOUD & ACTIVE DIRECTORY SOC DETECTION LAB - COMMAND LIST
+====================================================================
+
+--------------------------------------------------------------------
+DAY 1: ACTIVE DIRECTORY & GPO AUDIT POLICY BASELINE (sweetplumdc-01)
+--------------------------------------------------------------------
+# Check AD Domain, OUs, Users, and Domain Admins
+Get-ADDomain | Select-Object DNSRoot, NetBIOSName, DomainMode
+Get-ADOrganizationalUnit -Filter * | Select-Object Name, DistinguishedName
+Get-ADUser -Filter * -Properties Enabled, LastLogonDate | Select-Object SamAccountName, Enabled
+Get-ADGroupMember "Domain Admins" | Select-Object Name, SamAccountName
+
+# Check all Audit Policies
+auditpol /get /category:*
+
+# Check GPOs and Logon/Account Logon Audit Policies (One-liner)
+Get-GPO -All | Select-Object DisplayName, GpoStatus, ModificationTime; auditpol /get /category:"Logon/Logoff","Account Logon"
+
+# Check Applied Group Policy Objects
+gpresult /r /scope computer | Select-String "Applied Group Policy Objects" -Context 0,10
+
+
+--------------------------------------------------------------------
+DAY 2: SYSMON & WAZUH AGENT VERIFICATION (sweetplumdc-01)
+--------------------------------------------------------------------
+# Check Sysmon and Wazuh Agent service status + latest Sysmon event
+Get-Service Sysmon*, WazuhSvc | Select-Object Name, DisplayName, Status, StartType; Get-WinEvent -LogName "Microsoft-Windows-Sysmon/Operational" -MaxEvents 1 | Select-Object TimeCreated, Id, LevelDisplayName
+
+
+--------------------------------------------------------------------
+DAY 3: CLOUDTRAIL RULE VALIDATION (sweetflowerserver - Ubuntu)
+--------------------------------------------------------------------
+# Test CloudTrail JSON log using wazuh-logtest (via file)
+sudo bash -c 'head -n 1 /var/log/cloud-telemetry/aws-cloudtrail.json | /var/ossec/bin/wazuh-logtest'
+
+# Test CloudTrail JSON log using wazuh-logtest (inline)
+sudo /var/ossec/bin/wazuh-logtest <<'EOF'
+{"eventSource":"signin.amazonaws.com","eventName":"ConsoleLogin","userIdentity":{"type":"IAMUser","userName":"admin-test"},"responseElements":{"ConsoleLogin":"Failure"},"sourceIPAddress":"203.0.113.45"}
+EOF
+
+
+--------------------------------------------------------------------
+DAY 4: ATTACK SIMULATIONS & DETECTIONS (sweetplumdc-01)
+--------------------------------------------------------------------
+# Brute-Force Simulation (CMD) - Triggers Event ID 4625 / Rule 60204 & 60205
+for /l %i in (1,1,12) do @net use \\127.0.0.1\IPC$ /user:sweetplum\Administrator WrongPass%i >nul 2>&1
+
+# Brute-Force Simulation (PowerShell)
+1..12 | ForEach-Object { net use \\127.0.0.1\IPC$ /user:sweetplum\Administrator "WrongPass$_" 2>$null }
+
+# Discovery / Reconnaissance Simulation - Triggers Rule 92031 & 92033
+whoami; hostname; net user; net localgroup Administrators
+
+# Additional Discovery Commands
+whoami /all
+net user
+net group "Domain Admins" /domain
+nltest /dclist:sweetplum.local

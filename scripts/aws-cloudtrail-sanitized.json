@@ -1,0 +1,24 @@
+{
+  "eventVersion": "1.08",
+  "userIdentity": {
+    "type": "IAMUser",
+    "principalId": "AIDAEXAMPLEKEY123456",
+    "arn": "arn:aws:iam::111122223333:user/admin-test",
+    "accountId": "111122223333",
+    "userName": "admin-test"
+  },
+  "eventTime": "2026-12-26T02:15:00Z",
+  "eventSource": "signin.amazonaws.com",
+  "eventName": "ConsoleLogin",
+  "awsRegion": "ap-southeast-1",
+  "sourceIPAddress": "203.0.113.45",
+  "userAgent": "Mozilla/5.0",
+  "requestParameters": null,
+  "responseElements": {
+    "ConsoleLogin": "Failure"
+  },
+  "additionalEventData": {
+    "MFAUsed": "No"
+  },
+  "eventType": "AwsConsoleSignIn"
+}
